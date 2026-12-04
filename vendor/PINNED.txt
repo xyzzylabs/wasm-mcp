@@ -6,5 +6,5 @@
 #
 # Format: one `key=sha` per line. `#` starts a comment.
 
-spec/main=0a38e3e27f2e92f6baac48ec479c33b47941f34d
+spec/main=4be0857b2e017869ed4c1e7e834a08bdada5caf8
 proposals/main=d53053c706660f928036b846ba51108f4c09bbd2
