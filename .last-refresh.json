@@ -1,10 +1,10 @@
 {
-  "refreshed_at": "2026-12-11T22:37:50.501Z",
+  "refreshed_at": "2026-12-17T12:02:32.213Z",
   "last_npm_publish": {
-    "version": "0.2.65"
+    "version": "0.2.66"
   },
   "pins": {
-    "spec/main": "c92c47aa986f7e88a1bf355a17aaeeaa401f23ca",
+    "spec/main": "281d7a72812a99624ab144b791c8349833ec2bb8",
     "proposals/main": "d53053c706660f928036b846ba51108f4c09bbd2"
   }
 }
