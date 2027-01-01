@@ -28,21 +28,11 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - name: Mint GitHub App installation token
-        # Short-lived and limited to this repository. Needs the
-        # BOT_APP_ID variable and BOT_APP_PRIVATE_KEY secret. There is
-        # deliberately no fallback to GITHUB_TOKEN: that would still
-        # commit and tag, but nothing would be published or deployed.
-        id: app-token
-        uses: actions/create-github-app-token@v3
-        with:
-          app-id: ${{ vars.BOT_APP_ID }}
-          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
-          permission-contents: write
-
       - uses: actions/checkout@v7
         with:
-          token: ${{ steps.app-token.outputs.token }}
+          # Installs, builds, and tests below run dependency code, so
+          # leave no credential on disk for them to read.
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -63,10 +53,24 @@ jobs:
           npm run build-spec
           npm test
 
+      - name: Mint GitHub App installation token
+        # Short-lived and limited to this repository. Needs the
+        # BOT_APP_ID variable and BOT_APP_PRIVATE_KEY secret. There is
+        # deliberately no fallback to GITHUB_TOKEN: that would still
+        # commit and tag, but nothing would be published or deployed.
+        if: steps.refresh.outputs.moved == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Commit, tag, and push
         if: steps.refresh.outputs.moved == 'true'
         env:
           NEW_VERSION: ${{ steps.refresh.outputs.version }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -74,6 +78,7 @@ jobs:
             .cursor-plugin/plugin.json mcp.json
           git commit -m "Refresh pinned spec to v${NEW_VERSION}"
           git tag "v${NEW_VERSION}"
-          # checkout stored the App token, so this tag push starts the
-          # release and deploy-worker workflows.
+          # Push as the App (git reads GH_TOKEN through gh), so the tag
+          # starts the release and deploy-worker workflows.
+          gh auth setup-git
           git push origin HEAD --tags

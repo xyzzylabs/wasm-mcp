@@ -56,6 +56,7 @@ ship as patch releases; security fixes target the latest release.
   can read it, not arbitrary pull-request workflows. It is not shared
   across repositories.
 - **Refresh** pushes its commit and tag with a GitHub App installation
-  token, minted per run, short-lived, and limited to `contents: write`
-  on this repository. The long-lived credential behind it is the App's
+  token: short-lived, limited to `contents: write` on this repository,
+  and minted only after dependency install, build, and tests have
+  finished. The long-lived credential behind it is the App's
   private key (`BOT_APP_PRIVATE_KEY`).

@@ -102,8 +102,8 @@ pushed with the default `GITHUB_TOKEN` does not start other workflows
 - its App ID in the `BOT_APP_ID` Actions variable
 - its private key in the `BOT_APP_PRIVATE_KEY` Actions secret
 
-Without them the refresh run fails before changing anything, rather
-than tagging a version that never gets published.
+Without them a refresh that finds a moved pin fails before it commits
+or tags, rather than tagging a version that never gets published.
 
 If a tag exists but npm or the Worker lagged, run `release.yml`
 (`version` input) or `deploy-worker.yml` from the Actions tab.
