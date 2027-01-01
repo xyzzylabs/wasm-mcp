@@ -100,6 +100,16 @@ release/deploy from the refresh run avoids that. Manual catch-up is
 still available: `workflow_dispatch` on `release.yml` (version input)
 and on `deploy-worker.yml`.
 
+One npm-side prerequisite: Trusted Publishing validates the *calling*
+workflow's filename, not the file that runs `npm publish`. When
+`refresh.yml` calls `release.yml`, npm therefore sees `refresh.yml`, so
+the package needs a second trusted publisher for that workflow
+(npmjs.com → wasm-mcp → Settings → Trusted Publisher → GitHub Actions:
+org `xyzzylabs`, repo `wasm-mcp`, workflow `refresh.yml`; a package may
+have up to ten). Without it the refresh run's release job fails at
+publish while its deploy job still succeeds. A newly added trusted
+publisher expires if it has not completed a publish within two days.
+
 So the latency from an upstream merge to refreshed data on the hosted
 endpoint and on npm is typically one refresh cycle.
 

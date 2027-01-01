@@ -131,6 +131,11 @@ Maintainers:
   `version` input (checks out `v<version>`). `deploy-worker.yml` can
   be dispatched from the Actions tab. Use these when tags exist but
   npm / the hosted Worker lagged.
+- **npm trusted publishers:** npm validates the *calling* workflow's
+  filename, so the package needs trusted publishers for both
+  `release.yml` (tag pushes, manual dispatch) and `refresh.yml` (the
+  scheduled data bump that calls it). See
+  [docs/deployment.md](docs/deployment.md).
 
 ## License
 

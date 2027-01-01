@@ -71,6 +71,9 @@ jobs:
   release:
     needs: refresh
     if: needs.refresh.outputs.moved == 'true'
+    # npm Trusted Publishing validates the *calling* workflow's filename,
+    # so this call presents refresh.yml, not release.yml: the package
+    # needs a trusted publisher for refresh.yml as well (see release.yml).
     uses: ./.github/workflows/release.yml
     with:
       version: ${{ needs.refresh.outputs.version }}

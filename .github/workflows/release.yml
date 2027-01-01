@@ -8,6 +8,9 @@ name: release
 # package must be configured with a trusted publisher pointing at this
 # repo + workflow (npmjs.com → wasm-mcp → Settings → Trusted Publisher
 # → GitHub Actions: org xyzzylabs, repo wasm-mcp, workflow release.yml).
+# npm validates the *calling* workflow's filename, so when refresh.yml
+# invokes this file via workflow_call the token names refresh.yml — the
+# package needs a second trusted publisher for that workflow too.
 # CI then mints a short-lived credential at publish time.
 
 on:
