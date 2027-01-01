@@ -89,26 +89,24 @@ A scheduled GitHub Actions workflow
 ([`refresh.yml`](https://github.com/xyzzylabs/wasm-mcp/blob/main/.github/workflows/refresh.yml))
 SHA-diffs the upstream `WebAssembly/spec` and `WebAssembly/proposals`
 repos daily. When a pin has moved it re-pins, bumps the patch version,
-pushes a `v*` tag, and **calls** the release workflow (npm publish)
-and the deploy workflow (`wrangler deploy`) via `workflow_call`,
-regenerating this docs site along the way.
+and pushes a `v*` tag — which triggers the release workflow (npm
+publish) and the deploy workflow (`wrangler deploy`), regenerating
+this docs site along the way.
 
-A tag push that uses the default `GITHUB_TOKEN` does not start other
-workflows (GitHub's recursion guard). Relying on the tag event alone
-left npm and the Worker stuck while `main` kept advancing — calling
-release/deploy from the refresh run avoids that. Manual catch-up is
-still available: `workflow_dispatch` on `release.yml` (version input)
-and on `deploy-worker.yml`.
+The tag is pushed with a GitHub App installation token, because a tag
+pushed with the default `GITHUB_TOKEN` does not start other workflows
+(GitHub's recursion guard). This needs:
 
-One npm-side prerequisite: Trusted Publishing validates the *calling*
-workflow's filename, not the file that runs `npm publish`. When
-`refresh.yml` calls `release.yml`, npm therefore sees `refresh.yml`, so
-the package needs a second trusted publisher for that workflow
-(npmjs.com → wasm-mcp → Settings → Trusted Publisher → GitHub Actions:
-org `xyzzylabs`, repo `wasm-mcp`, workflow `refresh.yml`; a package may
-have up to ten). Without it the refresh run's release job fails at
-publish while its deploy job still succeeds. A newly added trusted
-publisher expires if it has not completed a publish within two days.
+- a GitHub App installed on the repository with **Contents: Read and
+  write**
+- its App ID in the `BOT_APP_ID` Actions variable
+- its private key in the `BOT_APP_PRIVATE_KEY` Actions secret
+
+Without them the refresh run fails before changing anything, rather
+than tagging a version that never gets published.
+
+If a tag exists but npm or the Worker lagged, run `release.yml`
+(`version` input) or `deploy-worker.yml` from the Actions tab.
 
 So the latency from an upstream merge to refreshed data on the hosted
 endpoint and on npm is typically one refresh cycle.

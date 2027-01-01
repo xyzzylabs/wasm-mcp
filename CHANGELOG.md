@@ -26,11 +26,12 @@ PATCH releases are noted here briefly; the pinned SHAs live in
 
 ### Fixed
 
-- Refresh no longer depends on a `WORKFLOW_PAT` for npm publish /
-  Worker deploy. After tagging, it calls `release.yml` and
-  `deploy-worker.yml` via `workflow_call` (tag pushes with
-  `GITHUB_TOKEN` cannot start other workflows). `release.yml` also
-  gains `workflow_dispatch` for catch-up releases.
+- Automated refreshes reach npm and the hosted Worker again. Versions
+  0.2.17–0.2.66 were tagged but never published, because the refresh
+  workflow pushed its tags with the default `GITHUB_TOKEN`, which does
+  not start other workflows. It now uses a GitHub App token and fails
+  if it cannot get one. `release.yml` also gains `workflow_dispatch`
+  for catch-up releases.
 - `.last-refresh.json` records `last_version_bump` instead of the
   misleading `last_npm_publish` field.
 

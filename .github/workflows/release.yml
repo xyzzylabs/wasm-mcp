@@ -1,17 +1,16 @@
 name: release
 
-# Publishes the npm package when a v* tag is pushed (by a human), when
-# refresh.yml calls this workflow after a data bump, or via manual
-# workflow_dispatch (catch-up for an existing tag).
+# Publishes the npm package when a v* tag is pushed (by a human or by
+# the refresh workflow), or via manual workflow_dispatch (catch-up for
+# an existing tag).
 #
 # Auth is npm Trusted Publishing (OIDC) — NO long-lived NPM_TOKEN. The
 # package must be configured with a trusted publisher pointing at this
 # repo + workflow (npmjs.com → wasm-mcp → Settings → Trusted Publisher
 # → GitHub Actions: org xyzzylabs, repo wasm-mcp, workflow release.yml).
-# npm validates the *calling* workflow's filename, so when refresh.yml
-# invokes this file via workflow_call the token names refresh.yml — the
-# package needs a second trusted publisher for that workflow too.
-# CI then mints a short-lived credential at publish time.
+# CI then mints a short-lived credential at publish time. npm validates
+# the filename of the workflow that started the run, so this workflow has
+# to be triggered directly, not called from another one (workflow_call).
 
 on:
   push:
@@ -20,12 +19,6 @@ on:
     inputs:
       version:
         description: "Version to release (no leading v), e.g. 0.2.67. Checks out tag v<version>."
-        required: true
-        type: string
-  workflow_call:
-    inputs:
-      version:
-        description: "Version to release (no leading v)"
         required: true
         type: string
 

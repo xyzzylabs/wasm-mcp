@@ -55,6 +55,7 @@ ship as patch releases; security fixes target the latest release.
   deployment ref rule (`main` + `v*`) so only the release deploy job
   can read it, not arbitrary pull-request workflows. It is not shared
   across repositories.
-- Refresh calls release/deploy as reusable workflows (`workflow_call`)
-  in the same run, so a long-lived `WORKFLOW_PAT` is not required to
-  publish after an automated tag.
+- **Refresh** pushes its commit and tag with a GitHub App installation
+  token, minted per run, short-lived, and limited to `contents: write`
+  on this repository. The long-lived credential behind it is the App's
+  private key (`BOT_APP_PRIVATE_KEY`).
