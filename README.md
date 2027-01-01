@@ -52,6 +52,22 @@ Every tool is:
 - **No network at request time.** All spec data is fetched and
   indexed at build time and baked into the package.
 
+## Install as a Grok Bot / Cursor plugin
+
+This repo is packaged as a marketplace plugin
+(`.cursor-plugin/plugin.json` + root `mcp.json` + `skills/wasm-spec`).
+
+- Preferred transport: remote Streamable HTTP at
+  `https://mcp.xyzzylabs.ai/wasm/mcp` (no auth).
+- Fallback: local stdio via `npx -y wasm-mcp@<version>` (see
+  `mcp.json`).
+- Guidance for agents lives in [`skills/wasm-spec/SKILL.md`](skills/wasm-spec/SKILL.md)
+  (Grok Bot does not expose MCP prompts).
+- Privacy disclosures: [`docs/privacy.md`](docs/privacy.md).
+
+After install, call `spec_version`, then use `instruction_search` /
+`instruction_get` (or the section tools) as needed.
+
 ## Install (stdio, local)
 
 ```bash
@@ -84,9 +100,10 @@ https://mcp.xyzzylabs.ai/wasm/mcp
 ```
 
 `GET /wasm/health` reports status and the pinned SHAs; `GET /wasm/privacy`
-states the anonymous, no-storage posture. All spec data is bundled
-into the Worker, so it does pure in-memory lookups — no storage, no
-network at request time.
+states the anonymous, no-storage posture (also in
+[`docs/privacy.md`](docs/privacy.md)). All spec data is bundled into
+the Worker, so it does pure in-memory lookups — no storage, no network
+at request time.
 
 ## Releases & data refresh
 
@@ -94,9 +111,11 @@ The pinned commits live in [`vendor/PINNED.txt`](vendor/PINNED.txt)
 and are reported by `spec_version`. A scheduled GitHub Actions
 workflow ([`refresh.yml`](.github/workflows/refresh.yml)) SHA-diffs
 the upstream repos daily; when a pin moves it re-pins, bumps the patch
-version, and tags a release, which publishes the npm package
-([`release.yml`](.github/workflows/release.yml)) and redeploys the
-Worker ([`deploy-worker.yml`](.github/workflows/deploy-worker.yml)).
+version, tags `v*`, then **calls** the release and deploy workflows as
+reusable workflows (`workflow_call`). That matters because a tag push
+made with the default `GITHUB_TOKEN` does **not** start other workflows
+(GitHub's recursion guard) — so calling them from the same refresh run
+is what actually publishes npm and redeploys the Worker.
 
 Maintainers:
 
@@ -108,11 +127,10 @@ Maintainers:
   stored as **environment** secrets on the `cloudflare` GitHub
   Environment (not repo-wide) with a `main` + `v*` deployment rule —
   see [Securing the deploy credentials](https://github.com/xyzzylabs/wasm-mcp/blob/main/docs/deployment.md#securing-the-deploy-credentials).
-- For the refresh workflow's tag push to trigger release + deploy,
-  add a `WORKFLOW_PAT` PAT (`contents: write` + `workflows`) —
-  without it, refresh still re-pins and tags, but you run release /
-  deploy manually. (Same secret name tc39-mcp uses, so one PAT — or an
-  `xyzzylabs` org secret — can serve both repos.)
+- **Catch-up:** `release.yml` accepts `workflow_dispatch` with a
+  `version` input (checks out `v<version>`). `deploy-worker.yml` can
+  be dispatched from the Actions tab. Use these when tags exist but
+  npm / the hosted Worker lagged.
 
 ## License
 

@@ -39,6 +39,7 @@
     "docs:preview": "vitepress preview docs",
     "worker:assets": "npm run docs:build && rm -rf worker/public && cp -r docs/.vitepress/dist worker/public",
     "test": "vitest run --testTimeout=30000",
+    "validate:plugin": "node scripts/validate-plugin.mjs",
     "prepublishOnly": "npm run build && npm test"
   },
   "publishConfig": {
