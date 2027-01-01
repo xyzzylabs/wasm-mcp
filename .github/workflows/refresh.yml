@@ -2,13 +2,12 @@ name: refresh
 
 # Auto-refresh: SHA-diff the pinned upstream repos (WebAssembly/spec,
 # WebAssembly/proposals) on a schedule. When a pin has moved, re-pin,
-# bump the patch version, commit, push a v* tag, then call the release
-# (npm) and deploy-worker (Cloudflare) workflows via workflow_call.
+# bump the patch version, commit, and push a v* tag — which triggers
+# the release (npm) and deploy-worker (Cloudflare) workflows.
 #
-# Important: a tag pushed with the default GITHUB_TOKEN does NOT trigger
-# other workflows (GitHub's recursion guard). Calling release/deploy as
-# reusable workflows from this same run is what actually publishes and
-# deploys — no WORKFLOW_PAT required.
+# The push is made with a GitHub App installation token, because a tag
+# pushed with the default GITHUB_TOKEN does NOT trigger other workflows
+# (GitHub's recursion guard).
 
 on:
   schedule:
@@ -16,10 +15,10 @@ on:
     - cron: "0 6 * * *"
   workflow_dispatch:
 
+# The commit + tag push uses the App token minted below, so the default
+# token only needs read access.
 permissions:
-  contents: write
-  # Passed through to the called release workflow (OIDC publish).
-  id-token: write
+  contents: read
 
 concurrency:
   group: refresh
@@ -28,11 +27,12 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    outputs:
-      moved: ${{ steps.refresh.outputs.moved }}
-      version: ${{ steps.refresh.outputs.version }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Installs, builds, and tests below run dependency code, so
+          # leave no credential on disk for them to read.
+          persist-credentials: false
 
       - uses: actions/setup-node@v7
         with:
@@ -53,10 +53,24 @@ jobs:
           npm run build-spec
           npm test
 
+      - name: Mint GitHub App installation token
+        # Short-lived and limited to this repository. Needs the
+        # BOT_APP_ID variable and BOT_APP_PRIVATE_KEY secret. There is
+        # deliberately no fallback to GITHUB_TOKEN: that would still
+        # commit and tag, but nothing would be published or deployed.
+        if: steps.refresh.outputs.moved == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+          permission-contents: write
+
       - name: Commit, tag, and push
         if: steps.refresh.outputs.moved == 'true'
         env:
           NEW_VERSION: ${{ steps.refresh.outputs.version }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
@@ -64,30 +78,7 @@ jobs:
             .cursor-plugin/plugin.json mcp.json
           git commit -m "Refresh pinned spec to v${NEW_VERSION}"
           git tag "v${NEW_VERSION}"
-          # Tag push with GITHUB_TOKEN will not start release/deploy
-          # (recursion guard). The workflow_call jobs below handle that.
+          # Push as the App (git reads GH_TOKEN through gh), so the tag
+          # starts the release and deploy-worker workflows.
+          gh auth setup-git
           git push origin HEAD --tags
-
-  release:
-    needs: refresh
-    if: needs.refresh.outputs.moved == 'true'
-    # npm Trusted Publishing validates the *calling* workflow's filename,
-    # so this call presents refresh.yml, not release.yml: the package
-    # needs a trusted publisher for refresh.yml as well (see release.yml).
-    uses: ./.github/workflows/release.yml
-    with:
-      version: ${{ needs.refresh.outputs.version }}
-    secrets: inherit
-    permissions:
-      contents: write
-      id-token: write
-
-  deploy:
-    needs: refresh
-    if: needs.refresh.outputs.moved == 'true'
-    uses: ./.github/workflows/deploy-worker.yml
-    with:
-      version: ${{ needs.refresh.outputs.version }}
-    secrets: inherit
-    permissions:
-      contents: read

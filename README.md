@@ -111,11 +111,9 @@ The pinned commits live in [`vendor/PINNED.txt`](vendor/PINNED.txt)
 and are reported by `spec_version`. A scheduled GitHub Actions
 workflow ([`refresh.yml`](.github/workflows/refresh.yml)) SHA-diffs
 the upstream repos daily; when a pin moves it re-pins, bumps the patch
-version, tags `v*`, then **calls** the release and deploy workflows as
-reusable workflows (`workflow_call`). That matters because a tag push
-made with the default `GITHUB_TOKEN` does **not** start other workflows
-(GitHub's recursion guard) — so calling them from the same refresh run
-is what actually publishes npm and redeploys the Worker.
+version, and pushes a `v*` tag, which publishes the npm package
+([`release.yml`](.github/workflows/release.yml)) and redeploys the
+Worker ([`deploy-worker.yml`](.github/workflows/deploy-worker.yml)).
 
 Maintainers:
 
@@ -131,11 +129,10 @@ Maintainers:
   `version` input (checks out `v<version>`). `deploy-worker.yml` can
   be dispatched from the Actions tab. Use these when tags exist but
   npm / the hosted Worker lagged.
-- **npm trusted publishers:** npm validates the *calling* workflow's
-  filename, so the package needs trusted publishers for both
-  `release.yml` (tag pushes, manual dispatch) and `refresh.yml` (the
-  scheduled data bump that calls it). See
-  [docs/deployment.md](docs/deployment.md).
+- **Refresh** pushes its tag with a GitHub App token, since a tag pushed
+  with the default `GITHUB_TOKEN` does not start other workflows. It
+  needs the `BOT_APP_ID` variable and `BOT_APP_PRIVATE_KEY` secret — see
+  [Auto-refresh](https://github.com/xyzzylabs/wasm-mcp/blob/main/docs/deployment.md#auto-refresh).
 
 ## License
 
