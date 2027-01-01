@@ -2,8 +2,13 @@ name: refresh
 
 # Auto-refresh: SHA-diff the pinned upstream repos (WebAssembly/spec,
 # WebAssembly/proposals) on a schedule. When a pin has moved, re-pin,
-# bump the patch version, commit, and push a v* tag — which triggers
-# the release (npm) and deploy-worker (Cloudflare) workflows.
+# bump the patch version, commit, push a v* tag, then call the release
+# (npm) and deploy-worker (Cloudflare) workflows via workflow_call.
+#
+# Important: a tag pushed with the default GITHUB_TOKEN does NOT trigger
+# other workflows (GitHub's recursion guard). Calling release/deploy as
+# reusable workflows from this same run is what actually publishes and
+# deploys — no WORKFLOW_PAT required.
 
 on:
   schedule:
@@ -13,6 +18,8 @@ on:
 
 permissions:
   contents: write
+  # Passed through to the called release workflow (OIDC publish).
+  id-token: write
 
 concurrency:
   group: refresh
@@ -21,17 +28,11 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    outputs:
+      moved: ${{ steps.refresh.outputs.moved }}
+      version: ${{ steps.refresh.outputs.version }}
     steps:
-      # A tag pushed with the default GITHUB_TOKEN does NOT trigger
-      # other workflows (GitHub's recursion guard), so the release +
-      # deploy-worker workflows wouldn't fire. Check out with a PAT
-      # (repo secret WORKFLOW_PAT, `contents: write` + `workflows`) so the
-      # tag push it makes below triggers them. Falls back to the
-      # default token: the re-pin commit + tag still land, but you'd
-      # then run release / deploy manually.
       - uses: actions/checkout@v7
-        with:
-          token: ${{ secrets.WORKFLOW_PAT || github.token }}
 
       - uses: actions/setup-node@v7
         with:
@@ -59,7 +60,31 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add vendor/PINNED.txt package.json .last-refresh.json
+          git add vendor/PINNED.txt package.json .last-refresh.json \
+            .cursor-plugin/plugin.json mcp.json
           git commit -m "Refresh pinned spec to v${NEW_VERSION}"
           git tag "v${NEW_VERSION}"
+          # Tag push with GITHUB_TOKEN will not start release/deploy
+          # (recursion guard). The workflow_call jobs below handle that.
           git push origin HEAD --tags
+
+  release:
+    needs: refresh
+    if: needs.refresh.outputs.moved == 'true'
+    uses: ./.github/workflows/release.yml
+    with:
+      version: ${{ needs.refresh.outputs.version }}
+    secrets: inherit
+    permissions:
+      contents: write
+      id-token: write
+
+  deploy:
+    needs: refresh
+    if: needs.refresh.outputs.moved == 'true'
+    uses: ./.github/workflows/deploy-worker.yml
+    with:
+      version: ${{ needs.refresh.outputs.version }}
+    secrets: inherit
+    permissions:
+      contents: read

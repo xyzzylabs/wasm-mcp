@@ -55,6 +55,6 @@ ship as patch releases; security fixes target the latest release.
   deployment ref rule (`main` + `v*`) so only the release deploy job
   can read it, not arbitrary pull-request workflows. It is not shared
   across repositories.
-- The refresh→release trigger PAT (`WORKFLOW_PAT`) is kept per-repo;
-  sharing it across repos would let a leak from one repo trigger
-  malicious releases of another.
+- Refresh calls release/deploy as reusable workflows (`workflow_call`)
+  in the same run, so a long-lived `WORKFLOW_PAT` is not required to
+  publish after an automated tag.

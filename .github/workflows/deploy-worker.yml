@@ -1,7 +1,8 @@
 name: deploy-worker
 
-# Deploys the Cloudflare Worker when a v* tag is pushed, or manually
-# via the Actions tab.
+# Deploys the Cloudflare Worker when a v* tag is pushed, when
+# refresh.yml calls this workflow after a data bump, or manually via
+# the Actions tab.
 #
 # Credentials are scoped to the `cloudflare` GitHub Environment (see
 # `environment:` below), NOT repo-wide secrets. Store
@@ -16,6 +17,12 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: "Optional version (no leading v). When set, checks out tag v<version>."
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -27,7 +34,20 @@ jobs:
     # protection rules (allowed refs / optional required reviewers).
     environment: cloudflare
     steps:
+      - name: Resolve checkout ref
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ -n "${INPUT_VERSION:-}" ]; then
+            echo "ref=v${INPUT_VERSION#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=${GITHUB_REF}" >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.meta.outputs.ref }}
 
       - uses: actions/setup-node@v7
         with:

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="wasm-mcp">
+  <title>wasm-mcp</title>
+  <rect width="128" height="128" fill="#0B1F2A"/>
+  <g fill="none" stroke="#7AD4C5" stroke-width="4" stroke-linejoin="round">
+    <path d="M28 84 V44 h20 l8 28 8-28 h20 v40 h-12 V58 l-10 26 h-12 L40 58 v26 z"/>
+  </g>
+  <g fill="#F2C14E">
+    <rect x="28" y="96" width="14" height="8" rx="1"/>
+    <rect x="48" y="96" width="14" height="8" rx="1"/>
+    <rect x="68" y="96" width="14" height="8" rx="1"/>
+    <rect x="88" y="96" width="12" height="8" rx="1"/>
+  </g>
+</svg>

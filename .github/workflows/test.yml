@@ -26,6 +26,7 @@ jobs:
 
       - run: npm ci
       - run: npm audit signatures
+      - run: npm run validate:plugin
       - run: npm run fetch-spec
       - run: npm run build-spec
       - run: npm run typecheck

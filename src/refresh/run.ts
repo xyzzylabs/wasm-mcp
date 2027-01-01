@@ -91,13 +91,47 @@ function main() {
   pkg.version = nextVersion;
   writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + "\n");
 
-  // Update .last-refresh.json.
+  // Keep the marketplace plugin manifest + local MCP pin in lockstep
+  // with package.json so a data-only bump does not leave the plugin
+  // advertising a stale version / npx pin.
+  const pluginPath = resolve(REPO_ROOT, ".cursor-plugin/plugin.json");
+  try {
+    const plugin = JSON.parse(readFileSync(pluginPath, "utf8")) as {
+      version?: string;
+    };
+    if (typeof plugin.version === "string") {
+      plugin.version = nextVersion;
+      writeFileSync(pluginPath, JSON.stringify(plugin, null, 2) + "\n");
+    }
+  } catch {
+    // Plugin packaging is optional for older checkouts.
+  }
+
+  const mcpPath = resolve(REPO_ROOT, "mcp.json");
+  try {
+    const mcp = JSON.parse(readFileSync(mcpPath, "utf8")) as {
+      mcpServers?: Record<string, { args?: string[] }>;
+    };
+    const local = mcp.mcpServers?.["wasm-local"];
+    if (local?.args) {
+      local.args = local.args.map((arg) =>
+        /^wasm-mcp@/.test(arg) ? `wasm-mcp@${nextVersion}` : arg,
+      );
+      writeFileSync(mcpPath, JSON.stringify(mcp, null, 2) + "\n");
+    }
+  } catch {
+    // mcp.json is optional for older checkouts.
+  }
+
+  // Update .last-refresh.json. `last_version_bump` is the git/tag bump
+  // only — npm publish + Worker deploy are separate workflow steps and
+  // may lag if those jobs fail.
   const refreshPath = resolve(REPO_ROOT, ".last-refresh.json");
   const refreshed: Record<string, string> = {};
   for (const [key] of Object.entries(current)) refreshed[key] = upstream[key] ?? current[key]!;
   const lastRefresh = {
     refreshed_at: new Date().toISOString(),
-    last_npm_publish: { version: nextVersion },
+    last_version_bump: { version: nextVersion },
     pins: refreshed,
   };
   writeFileSync(refreshPath, JSON.stringify(lastRefresh, null, 2) + "\n");

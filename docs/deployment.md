@@ -89,9 +89,16 @@ A scheduled GitHub Actions workflow
 ([`refresh.yml`](https://github.com/xyzzylabs/wasm-mcp/blob/main/.github/workflows/refresh.yml))
 SHA-diffs the upstream `WebAssembly/spec` and `WebAssembly/proposals`
 repos daily. When a pin has moved it re-pins, bumps the patch version,
-and pushes a `v*` tag — which triggers the release workflow (npm
-publish) and the deploy workflow (`wrangler deploy`), regenerating
-this docs site along the way.
+pushes a `v*` tag, and **calls** the release workflow (npm publish)
+and the deploy workflow (`wrangler deploy`) via `workflow_call`,
+regenerating this docs site along the way.
+
+A tag push that uses the default `GITHUB_TOKEN` does not start other
+workflows (GitHub's recursion guard). Relying on the tag event alone
+left npm and the Worker stuck while `main` kept advancing — calling
+release/deploy from the refresh run avoids that. Manual catch-up is
+still available: `workflow_dispatch` on `release.yml` (version input)
+and on `deploy-worker.yml`.
 
 So the latency from an upstream merge to refreshed data on the hosted
 endpoint and on npm is typically one refresh cycle.

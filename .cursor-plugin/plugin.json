@@ -1,0 +1,23 @@
+{
+  "name": "wasm-mcp",
+  "displayName": "wasm-mcp",
+  "version": "0.2.67",
+  "description": "Read-only MCP server for the WebAssembly specification — SHA-pinned instructions, types, sections, search, and proposals. Not affiliated with the W3C WebAssembly CG/WG.",
+  "author": {
+    "name": "xyzzylabs"
+  },
+  "homepage": "https://mcp.xyzzylabs.ai/wasm/",
+  "repository": "https://github.com/xyzzylabs/wasm-mcp",
+  "license": "MIT",
+  "keywords": [
+    "webassembly",
+    "wasm",
+    "specification",
+    "mcp",
+    "model-context-protocol",
+    "instructions",
+    "opcodes"
+  ],
+  "logo": "assets/logo.svg",
+  "mcpServers": "mcp.json"
+}

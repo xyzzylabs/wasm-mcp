@@ -16,6 +16,24 @@ PATCH releases are noted here briefly; the pinned SHAs live in
 [`vendor/PINNED.txt`](vendor/PINNED.txt) and are reported by the
 `spec_version` tool.
 
+## Unreleased
+
+### Added
+
+- Grok Bot / Cursor marketplace plugin packaging:
+  `.cursor-plugin/plugin.json`, root `mcp.json` (hosted HTTP + local
+  `npx` fallback), `assets/logo.svg`, and `skills/wasm-spec`.
+
+### Fixed
+
+- Refresh no longer depends on a `WORKFLOW_PAT` for npm publish /
+  Worker deploy. After tagging, it calls `release.yml` and
+  `deploy-worker.yml` via `workflow_call` (tag pushes with
+  `GITHUB_TOKEN` cannot start other workflows). `release.yml` also
+  gains `workflow_dispatch` for catch-up releases.
+- `.last-refresh.json` records `last_version_bump` instead of the
+  misleading `last_npm_publish` field.
+
 ## 0.2.0
 
 ### Added
